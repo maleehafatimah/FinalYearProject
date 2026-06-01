@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smart Transport Admin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08111f;
+        --panel: #10243c;
+        --panel-2: #0c1b2d;
+        --border: #1d3b5c;
+        --text: #f7fbff;
+        --muted: #aebbd0;
+        --accent: #5ff2d6;
+        --warning: #ffd36d;
+        --danger: #ff7984;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      header {
+        border-bottom: 1px solid var(--border);
+        padding: 22px clamp(16px, 4vw, 44px);
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: 8px;
+        font-size: clamp(26px, 4vw, 40px);
+      }
+
+      h2 {
+        color: var(--accent);
+        font-size: 21px;
+      }
+
+      p {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      main {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr);
+        padding: 22px clamp(16px, 4vw, 44px) 44px;
+      }
+
+      section,
+      form,
+      .list {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 18px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 18px;
+      }
+
+      .stats {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stat {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px;
+      }
+
+      .stat strong {
+        display: block;
+        color: var(--accent);
+        font-size: 28px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #071321;
+        color: var(--text);
+        font: inherit;
+        padding: 10px 11px;
+      }
+
+      textarea {
+        min-height: 76px;
+        resize: vertical;
+      }
+
+      button {
+        border: 0;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #06201b;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 800;
+        padding: 11px 14px;
+      }
+
+      button.small {
+        justify-self: start;
+        padding: 8px 11px;
+      }
+
+      button.secondary {
+        background: #203a59;
+        color: var(--text);
+      }
+
+      button.danger {
+        background: var(--danger);
+        color: #24070b;
+      }
+
+      form {
+        display: grid;
+        gap: 13px;
+      }
+
+      .grid-2 {
+        display: grid;
+        gap: 13px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .item {
+        border-bottom: 1px solid var(--border);
+        display: grid;
+        gap: 4px;
+        padding: 11px 0;
+      }
+
+      .item:last-child {
+        border-bottom: 0;
+      }
+
+      .item strong {
+        color: var(--text);
+      }
+
+      .item span,
+      .message {
+        color: var(--muted);
+      }
+
+      .message {
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        min-height: 46px;
+        padding: 12px;
+        white-space: pre-wrap;
+      }
+
+      .ok {
+        color: var(--accent);
+      }
+
+      .bad {
+        color: var(--danger);
+      }
+
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Smart University Transport Admin</h1>
+    </header>
+
+    <main>
+      <div class="stack">
+        <section>
+          <h2>System Overview</h2>
+          <div class="stats" id="stats"></div>
+          <p id="apiMode">Loading backend state...</p>
+          <button class="secondary" type="button" onclick="loadState()">Refresh Data</button>
+        </section>
+
+        <form data-endpoint="/api/buses">
+          <h2>Add Bus</h2>
+          <div class="grid-2">
+            <label>Bus Code<input name="code" value="BUS-409" required /></label>
+            <label>Route<select name="routeId" data-route-select required></select></label>
+          </div>
+          <div class="grid-2">
+            <label>Driver Name<input name="driverName" value="New Driver" required /></label>
+            <label>Status<select name="status">
+              <option>In Service</option>
+              <option>At Stop</option>
+              <option>Delayed</option>
+            </select></label>
+          </div>
+          <div class="grid-2">
+            <label>Capacity<input name="capacity" type="number" value="45" required /></label>
+            <label>Occupied Seats<input name="occupiedSeats" type="number" value="12" required /></label>
+          </div>
+          <button type="submit">Add Bus</button>
+        </form>
+
+        <form data-endpoint="/api/schedules">
+          <h2>Add Schedule</h2>
+          <label>Route<select name="routeId" data-route-select required></select></label>
+          <div class="grid-2">
+            <label>Departure<input name="departure" value="11:30 AM" required /></label>
+            <label>Arrival<input name="arrival" value="12:05 PM" required /></label>
+          </div>
+          <div class="grid-2">
+            <label>Days<input name="serviceDays" value="Mon-Fri" required /></label>
+            <label>Status<select name="status">
+              <option>On Time</option>
+              <option>Boarding Soon</option>
+              <option>Delayed</option>
+            </select></label>
+          </div>
+          <button type="submit">Add Schedule</button>
+        </form>
+      </div>
+
+      <div class="stack">
+        <form data-endpoint="/api/routes">
+          <h2>Add Route</h2>
+          <div class="grid-2">
+            <label>Route Name<input name="name" value="Evening Shuttle" required /></label>
+            <label>Category<select name="category">
+              <option>Campus Shuttle</option>
+              <option>Pars Campus</option>
+              <option>City Pickup</option>
+            </select></label>
+          </div>
+          <div class="grid-2">
+            <label>From<input name="from" value="Main Gate" required /></label>
+            <label>To<input name="to" value="Girls Hostel" required /></label>
+          </div>
+          <div class="grid-2">
+            <label>Duration Minutes<input name="durationMinutes" type="number" value="20" required /></label>
+            <label>Assigned Buses<input name="busesAssigned" type="number" value="1" required /></label>
+          </div>
+          <label>Stops Comma Separated<textarea name="stops" required>Main Gate, Library Stop, Girls Hostel</textarea></label>
+          <button type="submit">Add Route</button>
+        </form>
+
+        <form data-endpoint="/api/notifications">
+          <h2>Send Notification</h2>
+          <div class="grid-2">
+            <label>Title<input name="title" value="Route Update" required /></label>
+            <label>Level<select name="level">
+              <option>info</option>
+              <option>success</option>
+              <option>warning</option>
+            </select></label>
+          </div>
+          <label>Stop<select name="stopId" data-stop-select></select></label>
+          <label>Message<textarea name="message" required>New bus has been assigned to the selected stop.</textarea></label>
+          <button type="submit">Send Notification</button>
+        </form>
+
+        <form id="locationForm">
+          <h2>Update Driver Location</h2>
+          <div class="grid-2">
+            <label>Bus<select name="busId" data-bus-select required></select></label>
+            <label>Move To Stop<select name="stopId" data-stop-select required></select></label>
+          </div>
+          <button type="submit">Update Location</button>
+        </form>
+
+        <section>
+          <h2>Latest Data</h2>
+          <div class="message" id="message">No action yet.</div>
+          <div class="list" id="latestList"></div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      let state = null;
+
+      function toPayload(form) {
+        return Object.fromEntries(new FormData(form).entries());
+      }
+
+      function setMessage(text, ok = true) {
+        const element = document.getElementById('message');
+        element.textContent = text;
+        element.className = `message ${ok ? 'ok' : 'bad'}`;
+      }
+
+      function fillSelects() {
+        document.querySelectorAll('[data-route-select]').forEach((select) => {
+          select.innerHTML = state.routes
+            .map((route) => `<option value="${route.id}">${route.name}</option>`)
+            .join('');
+        });
+
+        document.querySelectorAll('[data-stop-select]').forEach((select) => {
+          select.innerHTML = state.stops
+            .map((stop) => `<option value="${stop.id}">${stop.title}</option>`)
+            .join('');
+        });
+
+        document.querySelectorAll('[data-bus-select]').forEach((select) => {
+          select.innerHTML = state.buses
+            .map((bus) => `<option value="${bus.id}">${bus.code} - ${bus.routeName}</option>`)
+            .join('');
+        });
+      }
+
+      function renderState() {
+        const stats = state.overview;
+        document.getElementById('stats').innerHTML = `
+          <div class="stat"><strong>${stats.activeBuses}</strong><span>Active Buses</span></div>
+          <div class="stat"><strong>${stats.totalRoutes}</strong><span>Routes</span></div>
+          <div class="stat"><strong>${stats.tripsToday}</strong><span>Trips Today</span></div>
+          <div class="stat"><strong>${stats.monitoredStops}</strong><span>Stops</span></div>
+        `;
+        document.getElementById('apiMode').textContent = 'Backend API is running. Data shown below is loaded from /api/admin/state.';
+
+        document.getElementById('latestList').innerHTML = `
+          <h3>Routes</h3>
+          ${state.routes.map((route) => `
+            <div class="item">
+              <strong>${route.name} (${route.duration})</strong>
+              <span>${route.from} to ${route.to}</span>
+              <span>Stops: ${route.stops.join(' -> ')}</span>
+              <button class="small secondary" type="button" onclick="editRoute('${route.id}')">Edit Route</button>
+              <button class="small danger" type="button" onclick="deleteRoute('${route.id}')">Delete Route</button>
+            </div>
+          `).join('')}
+          <h3>Buses</h3>
+          ${state.buses.map((bus) => `
+            <div class="item">
+              <strong>${bus.code} - ${bus.status}</strong>
+              <span>${bus.routeName}, Driver: ${bus.driverName}, Seats: ${bus.occupiedSeats}/${bus.capacity}</span>
+              <button class="small secondary" type="button" onclick="editBus('${bus.id}')">Edit Bus</button>
+              <button class="small danger" type="button" onclick="deleteBus('${bus.id}')">Delete Bus</button>
+            </div>
+          `).join('')}
+          <h3>Schedules</h3>
+          ${state.schedules.map((schedule) => `
+            <div class="item">
+              <strong>${schedule.route} - ${schedule.status}</strong>
+              <span>${schedule.departure} to ${schedule.arrival}, ${schedule.serviceDays}</span>
+              <button class="small secondary" type="button" onclick="editSchedule('${schedule.id}')">Edit Schedule</button>
+              <button class="small danger" type="button" onclick="deleteSchedule('${schedule.id}')">Delete Schedule</button>
+            </div>
+          `).join('')}
+        `;
+
+        fillSelects();
+      }
+
+      async function loadState() {
+        const response = await fetch('/api/admin/state');
+        state = await response.json();
+        renderState();
+      }
+
+      async function requestJson(endpoint, method, payload) {
+        const response = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: payload ? JSON.stringify(payload) : undefined,
+        });
+        const result = await response.json();
+
+        if (!response.ok || result.success === false) {
+          throw new Error(result.message || 'Request failed.');
+        }
+
+        return result;
+      }
+
+      async function postJson(endpoint, payload) {
+        return requestJson(endpoint, 'POST', payload);
+      }
+
+      async function putJson(endpoint, payload) {
+        return requestJson(endpoint, 'PUT', payload);
+      }
+
+      async function deleteItem(endpoint, label) {
+        if (!confirm(`Delete ${label}?`)) {
+          return;
+        }
+
+        try {
+          const result = await requestJson(endpoint, 'DELETE');
+          setMessage(result.message || `${label} deleted successfully.`);
+          await loadState();
+        } catch (error) {
+          setMessage(error.message, false);
+        }
+      }
+
+      function routeOptionsText() {
+        return state.routes.map((route) => `${route.id}: ${route.name}`).join(', ');
+      }
+
+      function ask(label, value) {
+        const answer = prompt(label, value ?? '');
+
+        if (answer === null) {
+          throw new Error('Edit cancelled.');
+        }
+
+        return answer.trim();
+      }
+
+      async function editRoute(routeId) {
+        const route = state.routes.find((item) => item.id === routeId);
+
+        if (!route) {
+          return setMessage('Route not found.', false);
+        }
+
+        try {
+          const payload = {
+            name: ask('Route name', route.name),
+            category: ask('Category: Campus Shuttle, Pars Campus, or City Pickup', route.category),
+            from: ask('From', route.from),
+            to: ask('To', route.to),
+            durationMinutes: ask('Duration minutes', route.duration.replace(' mins', '')),
+            busesAssigned: ask('Assigned buses', route.busesAssigned),
+            stops: ask('Stops comma separated', route.stops.join(', ')),
+          };
+          const result = await putJson(`/api/routes/${encodeURIComponent(routeId)}`, payload);
+          setMessage(`Route updated:\n${JSON.stringify(result.data, null, 2)}`);
+          await loadState();
+        } catch (error) {
+          if (error.message !== 'Edit cancelled.') {
+            setMessage(error.message, false);
+          }
+        }
+      }
+
+      async function deleteRoute(routeId) {
+        return deleteItem(`/api/routes/${encodeURIComponent(routeId)}`, `route ${routeId}`);
+      }
+
+      async function editBus(busId) {
+        const bus = state.buses.find((item) => item.id === busId);
+
+        if (!bus) {
+          return setMessage('Bus not found.', false);
+        }
+
+        try {
+          const payload = {
+            code: ask('Bus code', bus.code),
+            routeId: ask(`Route ID (${routeOptionsText()})`, bus.routeId),
+            driverName: ask('Driver name', bus.driverName),
+            status: ask('Status: In Service, At Stop, or Delayed', bus.status),
+            capacity: ask('Capacity', bus.capacity),
+            occupiedSeats: ask('Occupied seats', bus.occupiedSeats),
+          };
+          const result = await putJson(`/api/buses/${encodeURIComponent(busId)}`, payload);
+          setMessage(`Bus updated:\n${JSON.stringify(result.data, null, 2)}`);
+          await loadState();
+        } catch (error) {
+          if (error.message !== 'Edit cancelled.') {
+            setMessage(error.message, false);
+          }
+        }
+      }
+
+      async function deleteBus(busId) {
+        return deleteItem(`/api/buses/${encodeURIComponent(busId)}`, busId);
+      }
+
+      async function editSchedule(scheduleId) {
+        const schedule = state.schedules.find((item) => item.id === scheduleId);
+
+        if (!schedule) {
+          return setMessage('Schedule not found.', false);
+        }
+
+        try {
+          const payload = {
+            routeId: ask(`Route ID (${routeOptionsText()})`, schedule.routeId),
+            departure: ask('Departure time', schedule.departure),
+            arrival: ask('Arrival time', schedule.arrival),
+            serviceDays: ask('Service days', schedule.serviceDays),
+            status: ask('Status: On Time, Boarding Soon, or Delayed', schedule.status),
+          };
+          const result = await putJson(`/api/schedules/${encodeURIComponent(scheduleId)}`, payload);
+          setMessage(`Schedule updated:\n${JSON.stringify(result.data, null, 2)}`);
+          await loadState();
+        } catch (error) {
+          if (error.message !== 'Edit cancelled.') {
+            setMessage(error.message, false);
+          }
+        }
+      }
+
+      async function deleteSchedule(scheduleId) {
+        return deleteItem(`/api/schedules/${encodeURIComponent(scheduleId)}`, `schedule ${scheduleId}`);
+      }
+
+      document.querySelectorAll('form[data-endpoint]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+
+          try {
+            const result = await postJson(form.dataset.endpoint, toPayload(form));
+            setMessage(`Saved successfully:\n${JSON.stringify(result.data, null, 2)}`);
+            await loadState();
+          } catch (error) {
+            setMessage(error.message, false);
+          }
+        });
+      });
+
+      document.getElementById('locationForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = toPayload(event.currentTarget);
+        const stop = state.stops.find((item) => item.id === payload.stopId);
+
+        try {
+          const result = await postJson('/api/driver/location', {
+            busId: payload.busId,
+            latitude: stop.latitude,
+            longitude: stop.longitude,
+          });
+          setMessage(`Location updated:\n${JSON.stringify(result, null, 2)}`);
+          await loadState();
+        } catch (error) {
+          setMessage(error.message, false);
+        }
+      });
+
+      loadState().catch((error) => setMessage(error.message, false));
+    </script>
+  </body>
+</html>
